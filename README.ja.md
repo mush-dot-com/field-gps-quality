@@ -2,7 +2,7 @@
 
 野外調査で採集地点を記録するためのTypeScriptライブラリです。ブラウザの位置情報から、時刻・報告精度・点のばらつきを確認して、条件を満たす実測点を1件選びます。実行時の外部依存はありません。
 
-[デモを試す](https://mush-dot-com.github.io/field-gps-quality/demo/?lang=ja) · [英語版と実装例](README.md) · [配布ファイル](https://github.com/mush-dot-com/field-gps-quality/releases/tag/v0.2.0)
+[デモを試す](https://mush-dot-com.github.io/field-gps-quality/demo/?lang=ja) · [実行用サンプル](examples/quickstart.mjs) · [全7件の用途別一覧](README.md#biolabeler-tools) · [英語版と実装例](README.md) · [配布ファイル](https://github.com/mush-dot-com/field-gps-quality/releases/tag/v0.2.0)
 
 まず「移動中」を押してください。3点すべての報告精度が8 mでも、点同士が離れているため自動採用されません。架空の例は位置情報の許可なしで試せます。
 
