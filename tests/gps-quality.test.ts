@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -8,6 +9,7 @@ import {
   DEFAULT_QUALITY_CONFIG,
   evaluateFixQuality,
   haversineDistanceM,
+  validateObservation,
   validateQualityConfig,
   type GeoObservation,
   type GeolocationLike,
@@ -281,5 +283,79 @@ describe("field-gps-quality acceptance tests (G01-G10)", () => {
       { lat: 35.05002, lon: 138.05002, accuracyM: 8, measuredAtMs: BASE_TIME - 1000, source: "synthetic" },
     ];
     assert.deepEqual(mod.evaluateFixQuality(obs, BASE_TIME), evaluateFixQuality(obs, BASE_TIME));
+  });
+
+  it("issue #2: rejects non-finite nowMs instead of classifying fresh observations as stale", () => {
+    const fix: GeoObservation = {
+      lat: 0,
+      lon: 0,
+      measuredAtMs: 1000,
+      accuracyM: 5,
+      source: "synthetic",
+    };
+    for (const badNow of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      assert.throws(() => evaluateFixQuality([fix], badNow), RangeError, `evaluateFixQuality([fix], ${badNow})`);
+      assert.throws(() => evaluateFixQuality([], badNow), RangeError, `evaluateFixQuality([], ${badNow})`);
+      assert.throws(() => validateObservation(fix, badNow), RangeError, `validateObservation(fix, ${badNow})`);
+    }
+
+    const sameTime = evaluateFixQuality([fix], 1000);
+    assert.equal(sameTime.status, "collecting");
+    assert.equal(sameTime.freshObservationCount, 1);
+    assert.equal(sameTime.goodObservationCount, 1);
+
+    const threeAtNow = evaluateFixQuality(
+      [
+        { ...fix, measuredAtMs: 800 },
+        { ...fix, measuredAtMs: 900 },
+        { ...fix, measuredAtMs: 1000 },
+      ],
+      1000,
+    );
+    assert.equal(threeAtNow.status, "good");
+
+    const oldFix = evaluateFixQuality([fix], 1000 + 15_001);
+    assert.equal(oldFix.status, "stale");
+  });
+
+  it("issue #1: includes linked quickstart and ensures all relative README links are packaged", () => {
+    const pkg = JSON.parse(readFileSync(resolve(process.cwd(), "package.json"), "utf8")) as {
+      files?: string[];
+    };
+    const patterns = pkg.files ?? [];
+    assert.equal(patterns.includes("examples/quickstart.mjs"), true, "package.json files must include examples/quickstart.mjs");
+    assert.equal(patterns.includes("examples"), false, "do not broaden package.json files to the whole examples directory");
+    assert.equal(existsSync(resolve(process.cwd(), "examples/quickstart.mjs")), true);
+
+    const isPackaged = (relPath: string): boolean => {
+      const normalized = relPath.replace(/^\.\//, "");
+      if (["LICENSE", "README.md", "package.json"].includes(normalized)) return true;
+      return patterns.some((pat) => {
+        const clean = pat.replace(/^\.\//, "").replace(/\/$/, "");
+        if (clean === normalized) return true;
+        if (clean.includes("*")) {
+          const escaped = clean.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*");
+          return new RegExp(`^${escaped}$`).test(normalized);
+        }
+        return normalized.startsWith(`${clean}/`);
+      });
+    };
+
+    const broken: string[] = [];
+    for (const readme of ["README.md", "README.ja.md"]) {
+      const full = resolve(process.cwd(), readme);
+      if (!existsSync(full)) continue;
+      const text = readFileSync(full, "utf8");
+      for (const match of text.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
+        const rawTarget = (match[1] ?? "").trim();
+        if (!rawTarget || /^(?:https?:|mailto:|#)/i.test(rawTarget)) continue;
+        const target = rawTarget.split("#")[0] ?? "";
+        if (!target) continue;
+        if (!existsSync(resolve(process.cwd(), target)) || !isPackaged(target)) {
+          broken.push(`${readme} -> ${target}`);
+        }
+      }
+    }
+    assert.deepEqual(broken, [], `Unpackaged or missing README link targets: ${broken.join(", ")}`);
   });
 });

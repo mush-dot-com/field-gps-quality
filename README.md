@@ -2,7 +2,7 @@
 
 **Which browser GPS reading should you save?** Check the age, reported accuracy and spread of `watchPosition()` readings before recording a field site. This TypeScript library selects an actual observation and explains its decision.
 
-[**Try the live GPS demo**](https://mush-dot-com.github.io/field-gps-quality/demo/) · [日本語](README.ja.md) · [Download v0.2.0](https://github.com/mush-dot-com/field-gps-quality/releases/tag/v0.2.0) · [CI](https://github.com/mush-dot-com/field-gps-quality/actions/workflows/ci.yml)
+[**Try the live GPS demo**](https://mush-dot-com.github.io/field-gps-quality/demo/) · [日本語](README.ja.md) · [Download v0.2.1](https://github.com/mush-dot-com/field-gps-quality/releases/tag/v0.2.1) · [CI](https://github.com/mush-dot-com/field-gps-quality/actions/workflows/ci.yml)
 
 The demo starts with synthetic observations. Try **Moving** to see why three readings with 8 m reported accuracy can still be rejected. No account or location access required.
 
@@ -22,7 +22,7 @@ ES modules with TypeScript declarations, no runtime dependencies. Use Node.js 20
 [Open the runnable example / 実行用サンプル](examples/quickstart.mjs)
 
 ```sh
-npm install https://github.com/mush-dot-com/field-gps-quality/releases/download/v0.2.0/field-gps-quality-0.2.0.tgz
+npm install https://github.com/mush-dot-com/field-gps-quality/releases/download/v0.2.1/field-gps-quality-0.2.1.tgz
 ```
 
 Save as `example.mjs` and run `node example.mjs`.
@@ -42,6 +42,8 @@ const readings = [12, 7, 9].map((accuracyM, i) => ({
 const result = evaluateFixQuality(readings, now);
 console.log(result.status, result.selectedMeasurement?.accuracyM); // good 7
 ```
+
+`nowMs` must be a finite number in milliseconds. Passing `NaN`, `Infinity`, or `-Infinity` to `evaluateFixQuality` or `validateObservation` throws a `RangeError` instead of classifying fresh observations as `stale`.
 
 ## Capture a point in a browser
 
@@ -66,7 +68,7 @@ document.querySelector("#start").onclick = () => session.start();
 window.addEventListener("pagehide", () => session.stop());
 ```
 
-See the [working demo code](demo/app.js) and [configuration defaults](src/quality.ts). A session can time out with an evaluation of `collecting` if fewer than three recent readings qualify. A fallback candidate is never an automatic selection. Location errors end the watch. Restart it to retry.
+See the [working demo code](https://github.com/mush-dot-com/field-gps-quality/blob/main/demo/app.js) and [configuration defaults](https://github.com/mush-dot-com/field-gps-quality/blob/main/src/quality.ts). A session can time out with an evaluation of `collecting` if fewer than three recent readings qualify. A fallback candidate is never an automatic selection. Location errors end the watch. Restart it to retry.
 
 Browser geolocation can use several location sources. A tight cluster can still be offset from the true location. For biodiversity surveys, keep sensitive collection coordinates out of public reports. The library runs locally. The demo hides coordinates and only requests location after an explicit click.
 

@@ -61,10 +61,19 @@ export function validateQualityConfig(config: QualityConfig): QualityConfig {
   });
 }
 
+function validateReferenceTime(nowMs: number): void {
+  if (typeof nowMs !== "number" || !Number.isFinite(nowMs)) {
+    throw new RangeError(
+      `nowMs must be a finite number in milliseconds (got ${String(nowMs)})`,
+    );
+  }
+}
+
 export function validateObservation(
   obs: GeoObservation,
   nowMs: number,
 ): { valid: boolean; reasons: string[] } {
+  validateReferenceTime(nowMs);
   const reasons: string[] = [];
   if (!Number.isFinite(obs.lat) || obs.lat < -90 || obs.lat > 90) {
     reasons.push("invalid_latitude");
@@ -133,6 +142,7 @@ export function evaluateFixQuality(
   config: QualityConfig = DEFAULT_QUALITY_CONFIG,
 ): QualityEvaluation {
   const validConfig = validateQualityConfig(config);
+  validateReferenceTime(nowMs);
 
   if (observations.length === 0) {
     return Object.freeze({

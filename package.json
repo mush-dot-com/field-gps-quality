@@ -1,6 +1,6 @@
 {
   "name": "field-gps-quality",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "license": "MIT",
   "description": "Evaluate browser GPS fixes for freshness, reported accuracy and stability in TypeScript.",
@@ -24,7 +24,8 @@
     "THIRD-PARTY-LICENSES.md",
     "CHANGELOG.md",
     "README.ja.md",
-    "CONTRIBUTING.md"
+    "CONTRIBUTING.md",
+    "examples/quickstart.mjs"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
